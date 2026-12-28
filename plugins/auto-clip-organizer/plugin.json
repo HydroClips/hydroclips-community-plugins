@@ -1,0 +1,42 @@
+{
+  "id": "hydroclips-auto-clip-organizer",
+  "name": "Auto Clip Organizer",
+  "version": "1.0.0",
+  "description": "Indexes clips into catalog.jsonl, writes monthly/daily Markdown catalogs, and exports a searchable HTML clip index without touching MP4 files.",
+  "author": "HydroClips Community",
+  "icon": "terminal",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "includeScreenshots": true,
+    "autoWriteMarkdown": true,
+    "defaultTag": "untagged",
+    "groupBy": "month"
+  },
+  "configSchema": {
+    "includeScreenshots": {
+      "label": "Include screenshots in catalog",
+      "type": "boolean",
+      "default": true
+    },
+    "autoWriteMarkdown": {
+      "label": "Auto-update Markdown catalog on clip save",
+      "type": "boolean",
+      "default": true
+    },
+    "defaultTag": {
+      "label": "Default tag for new entries",
+      "type": "string",
+      "default": "untagged"
+    },
+    "groupBy": {
+      "label": "Group Markdown catalogs by",
+      "type": "select",
+      "options": [
+        "month",
+        "day"
+      ],
+      "default": "month"
+    }
+  }
+}

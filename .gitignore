@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+*.jsonl
+*.csv
+*.tmp
+clip-index.html
+plugins/*/catalog/
+plugins/*/markers/

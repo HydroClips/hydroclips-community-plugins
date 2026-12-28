@@ -1,0 +1,23 @@
+{
+  "name": "hydroclips-community-plugins",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Curated, MIT-licensed community plugins for HydroClips Native 2.0.5+.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "validate": "node scripts/validate-all.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "hydroclips",
+    "hydroclips-plugins",
+    "open-source",
+    "obs",
+    "discord",
+    "analytics",
+    "clips"
+  ]
+}

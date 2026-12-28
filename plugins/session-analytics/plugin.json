@@ -1,0 +1,38 @@
+{
+  "id": "hydroclips-session-analytics",
+  "name": "Session Analytics",
+  "version": "1.0.0",
+  "description": "Tracks saved clips, screenshots, total duration, disk usage, and exports RFC-4180 CSV summaries.",
+  "author": "HydroClips Community",
+  "icon": "sliders",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "includeScreenshots": true,
+    "storageWarningMB": 500,
+    "showStorageWarning": true,
+    "recentLimit": 10
+  },
+  "configSchema": {
+    "includeScreenshots": {
+      "label": "Include screenshots in stats",
+      "type": "boolean",
+      "default": true
+    },
+    "storageWarningMB": {
+      "label": "Storage warning threshold (MB)",
+      "type": "number",
+      "default": 500
+    },
+    "showStorageWarning": {
+      "label": "Show storage threshold notification",
+      "type": "boolean",
+      "default": true
+    },
+    "recentLimit": {
+      "label": "Recent clips shown in panel",
+      "type": "number",
+      "default": 10
+    }
+  }
+}

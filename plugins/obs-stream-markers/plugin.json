@@ -1,0 +1,38 @@
+{
+  "id": "hydroclips-obs-stream-markers",
+  "name": "OBS & Stream Markers",
+  "version": "1.0.0",
+  "description": "Drops live timestamp markers during recording/streams and exports YouTube Chapters and DaVinci Resolve / Premiere Pro CSV markers.",
+  "author": "HydroClips Community",
+  "icon": "radio",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "autoMarkClips": true,
+    "autoMarkScreenshots": true,
+    "defaultMarkerLabel": "Highlight",
+    "fps": 60
+  },
+  "configSchema": {
+    "autoMarkClips": {
+      "label": "Auto-add marker when a clip is saved",
+      "type": "boolean",
+      "default": true
+    },
+    "autoMarkScreenshots": {
+      "label": "Auto-add marker on screenshot",
+      "type": "boolean",
+      "default": true
+    },
+    "defaultMarkerLabel": {
+      "label": "Default manual marker label",
+      "type": "string",
+      "default": "Highlight"
+    },
+    "fps": {
+      "label": "Timeline frame rate (FPS) for CSV timecodes",
+      "type": "number",
+      "default": 60
+    }
+  }
+}
