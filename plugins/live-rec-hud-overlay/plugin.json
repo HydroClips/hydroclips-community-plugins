@@ -1,0 +1,39 @@
+{
+  "id": "hydroclips-live-rec-hud",
+  "name": "Live REC HUD Overlay",
+  "version": "1.0.0",
+  "description": "Click-through always-on-top recording indicator, live timer, and replay-saved flash badge.",
+  "author": "HydroClips Community",
+  "icon": "camera",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "corner": "top-right",
+    "opacity": 0.9,
+    "showWhenIdle": false,
+    "shortcut": "Ctrl+Alt+H"
+  },
+  "configSchema": {
+    "corner": {
+      "label": "Screen corner",
+      "type": "select",
+      "options": ["top-left", "top-right", "bottom-left", "bottom-right"],
+      "default": "top-right"
+    },
+    "opacity": {
+      "label": "Overlay opacity (0.2 - 1.0)",
+      "type": "number",
+      "default": 0.9
+    },
+    "showWhenIdle": {
+      "label": "Keep HUD visible while idle",
+      "type": "boolean",
+      "default": false
+    },
+    "shortcut": {
+      "label": "Toggle HUD hotkey",
+      "type": "string",
+      "default": "Ctrl+Alt+H"
+    }
+  }
+}

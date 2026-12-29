@@ -1,0 +1,20 @@
+{
+  "id": "hydroclips-quick-scratchpad",
+  "name": "Quick Scratchpad Window",
+  "version": "1.0.0",
+  "description": "Always-on-top floating game notes and callout scratchpad with instant auto-save to plugin storage.",
+  "author": "HydroClips Community",
+  "icon": "terminal",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "alwaysOnTop": true,
+    "opacity": 0.94,
+    "shortcut": "Ctrl+Alt+N"
+  },
+  "configSchema": {
+    "alwaysOnTop": { "label": "Keep scratchpad on top", "type": "boolean", "default": true },
+    "opacity": { "label": "Window opacity (0.4 - 1.0)", "type": "number", "default": 0.94 },
+    "shortcut": { "label": "Toggle scratchpad hotkey", "type": "string", "default": "Ctrl+Alt+N" }
+  }
+}

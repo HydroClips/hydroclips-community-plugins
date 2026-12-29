@@ -12,10 +12,16 @@ const SUPPORTED_ICONS = new Set([
 const CONFIG_TYPES = new Set(['boolean', 'string', 'number', 'select', 'password', 'textarea']);
 const BUTTON_LOCATIONS = new Set(['sidebar_header', 'sidebar_actions', 'custom_tab']);
 const BUTTON_VARIANTS = new Set(['default', 'primary', 'danger', 'accent']);
+const HUB_CATEGORIES = new Set([
+  'AI Commentary', 'Custom Overlay', 'Sound & Mic', 'HUD & Stats', 'Utilities', 'Other'
+]);
+const MAX_ENTRY_BYTES = 5 * 1024 * 1024;
 
 function stripCommentsAndStrings(source) {
   let out = '';
   let i = 0;
+  let lastSig = '';
+  const regexPrevChars = new Set(['', '(', ',', '=', ':', '[', '{', '!', '&', '|', '?', ';', '\n', '+', '-', '*', '%', '~', '^', '<', '>']);
   while (i < source.length) {
     const ch = source[i];
     const next = source[i + 1];
@@ -35,25 +41,36 @@ function stripCommentsAndStrings(source) {
       out += ' ';
       continue;
     }
+    if (ch === '/' && regexPrevChars.has(lastSig)) {
+      i++;
+      let inClass = false;
+      while (i < source.length && source[i] !== '\n') {
+        if (source[i] === '\\') { i += 2; continue; }
+        if (source[i] === '[') { inClass = true; i++; continue; }
+        if (source[i] === ']') { inClass = false; i++; continue; }
+        if (source[i] === '/' && !inClass) { i++; break; }
+        i++;
+      }
+      while (i < source.length && /[a-z]/i.test(source[i])) i++;
+      out += '""';
+      lastSig = 'r';
+      continue;
+    }
     if (ch === "'" || ch === '"' || ch === '`') {
       const q = ch;
       i++;
       while (i < source.length) {
-        if (source[i] === '\\') {
-          i += 2;
-          continue;
-        }
-        if (source[i] === q) {
-          i++;
-          break;
-        }
+        if (source[i] === '\\') { i += 2; continue; }
+        if (source[i] === q) { i++; break; }
         if (source[i] === '\n') out += '\n';
         i++;
       }
       out += '""';
+      lastSig = 's';
       continue;
     }
     out += ch;
+    if (!/\s/.test(ch)) lastSig = ch;
     i++;
   }
   return out;
@@ -65,14 +82,14 @@ function validatePlugin(dirPath) {
   const manifestPath = path.join(dirPath, 'plugin.json');
 
   if (!fs.existsSync(manifestPath)) {
-    return { errors: ['Missing plugin.json'], warnings };
+    return { errors: ['Missing plugin.json'], warnings, manifest: null };
   }
 
   let manifest;
   try {
     manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   } catch (err) {
-    return { errors: [`Invalid plugin.json: ${err.message}`], warnings };
+    return { errors: [`Invalid plugin.json: ${err.message}`], warnings, manifest: null };
   }
 
   for (const field of ['id', 'name', 'version', 'description', 'main']) {
@@ -119,7 +136,12 @@ function validatePlugin(dirPath) {
   const entryPath = path.resolve(dirPath, manifest.main || 'index.js');
   if (!entryPath.startsWith(path.resolve(dirPath) + path.sep) || !fs.existsSync(entryPath)) {
     errors.push(`Entry file missing or outside plugin directory: ${manifest.main}`);
-    return { errors, warnings };
+    return { errors, warnings, manifest };
+  }
+
+  const stat = fs.statSync(entryPath);
+  if (stat.size > MAX_ENTRY_BYTES) {
+    errors.push(`Entry file exceeds 5 MB limit (${stat.size} bytes).`);
   }
 
   const code = fs.readFileSync(entryPath, 'utf8');
@@ -131,53 +153,46 @@ function validatePlugin(dirPath) {
 
   const stripped = stripCommentsAndStrings(code);
   const forbidden = [
+    ['fs.* (removed in 2.1.5)', /\bfs\s*\./],
+    ['Buffer.* (removed in 2.1.5)', /\bBuffer\s*\./],
     ['require()', /\brequire\s*\(/],
     ['ES import', /(^|[\s;])import\s+(?:[\w*{}\s,]+\s+from\s+|["'])/m],
     ['process.*', /\bprocess\s*\./],
     ['window.*', /\bwindow\s*\./],
     ['document.*', /\bdocument\s*\./],
+    ['localStorage', /\blocalStorage\b/],
+    ['XMLHttpRequest', /\bXMLHttpRequest\b/],
+    ['importScripts', /\bimportScripts\b/],
     ['AbortController', /\bAbortController\b/],
     ['Electron API', /\b(ipcRenderer|desktopCapturer|BrowserWindow)\b/]
   ];
   for (const [label, re] of forbidden) {
-    if (re.test(stripped)) errors.push(`Forbidden sandbox API detected: ${label}`);
-  }
-  if (/\bsetInterval\s*\(/.test(stripped)) {
-    warnings.push('setInterval() detected — avoid permanent timers on hot reload.');
+    if (re.test(stripped)) errors.push(`Forbidden v2.1.5 sandbox API detected: ${label}`);
   }
 
-  return { errors, warnings };
+  return { errors, warnings, manifest };
 }
 
 function main() {
-  const pluginsRoot = path.resolve(__dirname, '..', 'plugins');
+  const root = path.resolve(__dirname, '..');
+  const pluginsRoot = path.join(root, 'plugins');
   const entries = fs.readdirSync(pluginsRoot, { withFileTypes: true }).filter((e) => e.isDirectory());
   const seenIds = new Set();
+  const pluginBySlug = new Map();
   let failed = 0;
 
   for (const entry of entries) {
     const pluginDir = path.join(pluginsRoot, entry.name);
     const result = validatePlugin(pluginDir);
 
-    const manifestPath = path.join(pluginDir, 'plugin.json');
-    if (fs.existsSync(manifestPath)) {
-      try {
-        const m = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-        if (m.id) {
-          if (seenIds.has(m.id)) result.errors.push(`Duplicate plugin id "${m.id}".`);
-          seenIds.add(m.id);
-        }
-      } catch (_) {
-        // Already reported.
-      }
+    if (result.manifest && result.manifest.id) {
+      if (seenIds.has(result.manifest.id)) result.errors.push(`Duplicate plugin id "${result.manifest.id}".`);
+      seenIds.add(result.manifest.id);
+      pluginBySlug.set(entry.name, result.manifest);
     }
 
-    for (const w of result.warnings) {
-      console.warn(`[WARN] ${entry.name}: ${w}`);
-    }
-    for (const e of result.errors) {
-      console.error(`[ERROR] ${entry.name}: ${e}`);
-    }
+    for (const w of result.warnings) console.warn(`[WARN] ${entry.name}: ${w}`);
+    for (const e of result.errors) console.error(`[ERROR] ${entry.name}: ${e}`);
     if (result.errors.length > 0) {
       failed++;
       console.error(`[FAIL] ${entry.name} (${result.errors.length} errors, ${result.warnings.length} warnings)`);
@@ -186,9 +201,48 @@ function main() {
     }
   }
 
-  if (failed > 0) {
-    process.exitCode = 1;
+  // Validate hub-catalog.json consistency
+  const catalogPath = path.join(root, 'hub-catalog.json');
+  if (!fs.existsSync(catalogPath)) {
+    console.error('[ERROR] Missing hub-catalog.json');
+    failed++;
+  } else {
+    const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+    if (!Array.isArray(catalog)) {
+      console.error('[ERROR] hub-catalog.json must be an array.');
+      failed++;
+    } else {
+      const catSlugs = new Set();
+      for (const item of catalog) {
+        if (!pluginBySlug.has(item.slug)) {
+          console.error(`[ERROR] hub-catalog.json references unknown slug "${item.slug}".`);
+          failed++;
+        } else {
+          const m = pluginBySlug.get(item.slug);
+          if (item.id !== m.id || item.version !== m.version) {
+            console.error(`[ERROR] hub-catalog.json mismatch for "${item.slug}" (id/version).`);
+            failed++;
+          }
+        }
+        if (!HUB_CATEGORIES.has(item.category)) {
+          console.error(`[ERROR] Invalid Hub category "${item.category}" for "${item.slug}".`);
+          failed++;
+        }
+        catSlugs.add(item.slug);
+      }
+      for (const slug of pluginBySlug.keys()) {
+        if (!catSlugs.has(slug)) {
+          console.error(`[ERROR] Plugin "${slug}" is missing from hub-catalog.json.`);
+          failed++;
+        }
+      }
+      if (failed === 0) {
+        console.log(`[PASS] hub-catalog.json (${catalog.length} plugins synced)`);
+      }
+    }
   }
+
+  if (failed > 0) process.exitCode = 1;
 }
 
 main();

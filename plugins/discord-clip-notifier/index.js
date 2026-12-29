@@ -1,4 +1,5 @@
-const DELIVERY_LOG = path.join(__dirname, 'delivery-log.jsonl');
+const LOG_KEY = 'deliveryLog';
+const LOG_LIMIT = 100;
 const TAB_ID = 'discord-status';
 const DISCORD_WEBHOOK_RE = /^https:\/\/(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+$/;
 const REQUEST_DEADLINE_MS = 8000;
@@ -8,13 +9,7 @@ let lastStatus = 'No deliveries yet.';
 
 function escapeHTML(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
-    return {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[ch];
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
   });
 }
 
@@ -30,6 +25,7 @@ function readSettings(context) {
     webhookValid: DISCORD_WEBHOOK_RE.test(webhookUrl),
     autoSend: raw.autoSend === true,
     includeScreenshots: raw.includeScreenshots === true,
+    includeEdited: raw.includeEdited !== false,
     minDurationSeconds: Number.isFinite(minDur) && minDur >= 0 ? minDur : 0,
     botUsername
   };
@@ -51,42 +47,24 @@ function formatBytes(bytes) {
 
 function sanitizeErrorText(text, webhookUrl) {
   let msg = String(text || 'Unknown error');
-  if (webhookUrl) {
-    msg = msg.split(webhookUrl).join('[REDACTED_WEBHOOK_URL]');
-  }
+  if (webhookUrl) msg = msg.split(webhookUrl).join('[REDACTED_WEBHOOK_URL]');
   return msg.replace(/https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+/gi, '[REDACTED_WEBHOOK_URL]');
 }
 
-function loadDeliveryLog() {
-  let content = '';
-  try {
-    content = fs.readFileSync(DELIVERY_LOG, 'utf8');
-  } catch (error) {
-    if (error && error.code === 'ENOENT') return [];
-    throw error;
-  }
-  const entries = [];
-  const lines = content.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    try {
-      const parsed = JSON.parse(line);
-      if (parsed && typeof parsed === 'object') entries.push(parsed);
-    } catch (_) {
-      // Skip malformed entry.
-    }
-  }
-  return entries;
+async function loadDeliveryLog(context) {
+  const entries = await context.storage.get(LOG_KEY, []);
+  return Array.isArray(entries) ? entries : [];
 }
 
-async function appendDelivery(entry) {
-  await fs.promises.appendFile(DELIVERY_LOG, JSON.stringify(entry) + '\n', 'utf8');
+async function appendDelivery(context, entry) {
+  const entries = await loadDeliveryLog(context);
+  entries.push(entry);
+  await context.storage.set(LOG_KEY, entries.slice(-LOG_LIMIT));
 }
 
-function renderPanel(context) {
+async function renderPanel(context) {
   const settings = readSettings(context);
-  const logEntries = loadDeliveryLog();
+  const logEntries = await loadDeliveryLog(context);
   const recent = logEntries.slice(-10).reverse();
 
   let stateBadge = '<span class="hcdn-pill hcdn-off">Not configured</span>';
@@ -140,7 +118,7 @@ function renderPanel(context) {
       '</tbody></table>' +
     '</div>';
 
-  context.ui.setTabContent(TAB_ID, html);
+  await context.ui.setTabContent(TAB_ID, html);
   return {
     configured: settings.webhookValid,
     autoSend: settings.autoSend,
@@ -153,37 +131,30 @@ function buildEmbedPayload(clip, settings, isTest) {
   if (isTest) {
     return {
       username: settings.botUsername,
-      embeds: [
-        {
-          title: 'HydroClips Webhook Test',
-          description: 'Discord Clip Notifier is configured and reachable.',
-          color: 3447003,
-          timestamp: new Date().toISOString()
-        }
-      ]
+      embeds: [{
+        title: 'HydroClips Webhook Test',
+        description: 'Discord Clip Notifier v2.0.0 is configured and reachable.',
+        color: 3447003,
+        timestamp: new Date().toISOString()
+      }]
     };
   }
-
   const fields = [
-    { name: 'Type', value: String(clip.type || 'manual'), inline: true },
+    { name: 'Type', value: String(clip.sourceClipId ? clip.type + ' (edited)' : (clip.type || 'manual')), inline: true },
     { name: 'Duration', value: clip.type === 'screenshot' ? 'Screenshot' : formatDuration(clip.duration), inline: true },
     { name: 'Size', value: formatBytes(clip.size), inline: true }
   ];
-
   if (clip.driveLink && /^https:\/\//i.test(String(clip.driveLink))) {
     fields.push({ name: 'Cloud Link', value: String(clip.driveLink), inline: false });
   }
-
   return {
     username: settings.botUsername,
-    embeds: [
-      {
-        title: String(clip.name || clip.id || 'New HydroClips Capture').slice(0, 250),
-        color: clip.type === 'instant_replay' ? 10181046 : (clip.type === 'screenshot' ? 3066993 : 15105570),
-        fields,
-        timestamp: String(clip.createdAt || new Date().toISOString())
-      }
-    ]
+    embeds: [{
+      title: String(clip.name || clip.id || 'New HydroClips Capture').slice(0, 250),
+      color: clip.type === 'instant_replay' ? 10181046 : (clip.type === 'screenshot' ? 3066993 : 15105570),
+      fields,
+      timestamp: String(clip.createdAt || new Date().toISOString())
+    }]
   };
 }
 
@@ -208,14 +179,8 @@ async function sendWebhook(clip, context, isTest) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }).then(
-      function (response) {
-        busy = false;
-        return response;
-      },
-      function (error) {
-        busy = false;
-        throw error;
-      }
+      function (response) { busy = false; return response; },
+      function (error) { busy = false; throw error; }
     );
 
     const deadlinePromise = new Promise(function (_, reject) {
@@ -230,26 +195,14 @@ async function sendWebhook(clip, context, isTest) {
     if (!response || !response.ok) {
       const errMsg = 'HTTP ' + status;
       lastStatus = 'Failed (' + errMsg + ')';
-      await appendDelivery({
-        timestamp: new Date().toISOString(),
-        clipName: clipLabel,
-        ok: false,
-        status,
-        detail: errMsg
-      });
-      renderPanel(context);
+      await appendDelivery(context, { timestamp: new Date().toISOString(), clipName: clipLabel, ok: false, status, detail: errMsg });
+      await renderPanel(context);
       throw new Error(errMsg);
     }
 
     lastStatus = 'Delivered (' + status + ')';
-    await appendDelivery({
-      timestamp: new Date().toISOString(),
-      clipName: clipLabel,
-      ok: true,
-      status,
-      detail: 'Metadata delivered'
-    });
-    renderPanel(context);
+    await appendDelivery(context, { timestamp: new Date().toISOString(), clipName: clipLabel, ok: true, status, detail: 'Metadata delivered' });
+    await renderPanel(context);
     context.log('Discord notification delivered for ' + clipLabel, 'success');
     return { ok: true, status };
   } catch (error) {
@@ -257,17 +210,9 @@ async function sendWebhook(clip, context, isTest) {
     if (!lastStatus.startsWith('Failed')) {
       lastStatus = 'Failed (' + safeMessage + ')';
       try {
-        await appendDelivery({
-          timestamp: new Date().toISOString(),
-          clipName: clipLabel,
-          ok: false,
-          status: 0,
-          detail: safeMessage
-        });
-        renderPanel(context);
-      } catch (_) {
-        // Ignore secondary log write failure.
-      }
+        await appendDelivery(context, { timestamp: new Date().toISOString(), clipName: clipLabel, ok: false, status: 0, detail: safeMessage });
+        await renderPanel(context);
+      } catch (_) {}
     }
     throw new Error(safeMessage);
   } finally {
@@ -279,20 +224,20 @@ function handleCapture(clip, context, isScreenshot) {
   const settings = readSettings(context);
   if (!settings.autoSend || !settings.webhookValid) return;
   if (isScreenshot && !settings.includeScreenshots) return;
+  if (clip && clip.sourceClipId && !settings.includeEdited) return;
   const dur = Number(clip && clip.duration);
   if (!isScreenshot && settings.minDurationSeconds > 0 && (!Number.isFinite(dur) || dur < settings.minDurationSeconds)) {
     context.log('Skipped webhook: duration below minimum threshold.', 'info');
     return;
   }
-  // Fire-and-forget so recording export is never blocked by network latency.
   sendWebhook(clip, context, false).catch(function (error) {
     context.log('Discord webhook error: ' + sanitizeErrorText(error.message, settings.webhookUrl), 'error');
   });
 }
 
 module.exports = {
-  onInit(context) {
-    context.ui.registerTab({
+  async onInit(context) {
+    await context.ui.registerTab({
       id: TAB_ID,
       title: 'Discord Notifier',
       icon: 'cloud',
@@ -302,7 +247,7 @@ module.exports = {
         { id: 'clear-log', label: 'Clear Log', location: 'custom_tab', actionId: 'clear_log', variant: 'danger' }
       ]
     });
-    context.ui.registerButton({
+    await context.ui.registerButton({
       id: 'open-discord-notifier',
       label: 'Discord Notifier',
       icon: 'cloud',
@@ -310,11 +255,7 @@ module.exports = {
       actionId: 'refresh',
       openTabId: TAB_ID
     });
-    try {
-      renderPanel(context);
-    } catch (error) {
-      context.log('Failed to render Discord Notifier panel: ' + error.message, 'error');
-    }
+    await renderPanel(context);
   },
   onClipSaved(clip, context) {
     handleCapture(clip, context, false);
@@ -323,21 +264,13 @@ module.exports = {
     handleCapture(clip, context, true);
   },
   async onAction(actionId, context) {
-    if (actionId === 'refresh') {
-      return renderPanel(context);
-    }
-    if (actionId === 'test_webhook') {
-      return sendWebhook(null, context, true);
-    }
+    if (actionId === 'refresh') return renderPanel(context);
+    if (actionId === 'test_webhook') return sendWebhook(null, context, true);
     if (actionId === 'clear_log') {
-      try {
-        await fs.promises.unlink(DELIVERY_LOG);
-      } catch (error) {
-        if (!error || error.code !== 'ENOENT') throw error;
-      }
+      await context.storage.remove(LOG_KEY);
       lastStatus = 'Log cleared.';
-      const result = renderPanel(context);
-      context.showNotification('Discord Notifier', 'Delivery log cleared.', 'info');
+      const result = await renderPanel(context);
+      await context.showNotification('Discord Notifier', 'Delivery log cleared.', 'info');
       return result;
     }
     throw new Error('Unknown action: ' + actionId);

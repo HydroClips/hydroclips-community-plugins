@@ -1,0 +1,20 @@
+{
+  "id": "hydroclips-clip-goal-streak",
+  "name": "Clip Goal & Streak Tracker",
+  "version": "1.0.0",
+  "description": "Tracks daily clip targets and consecutive day streaks with an optional click-through mini progress overlay.",
+  "author": "HydroClips Community",
+  "icon": "sparkles",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "dailyTarget": 5,
+    "excludeEditedClips": true,
+    "showOverlay": false
+  },
+  "configSchema": {
+    "dailyTarget": { "label": "Daily clip goal", "type": "number", "default": 5 },
+    "excludeEditedClips": { "label": "Exclude edited video exports from goal", "type": "boolean", "default": true },
+    "showOverlay": { "label": "Show mini progress bar overlay", "type": "boolean", "default": false }
+  }
+}

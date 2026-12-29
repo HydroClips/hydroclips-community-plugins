@@ -1,0 +1,146 @@
+[
+  {
+    "slug": "session-analytics",
+    "id": "hydroclips-session-analytics",
+    "title": "Session Analytics",
+    "version": "2.0.0",
+    "category": "HUD & Stats",
+    "description": "Tracks saved clips, instant replays, edits, screenshots, duration, and disk usage with RFC-4180 CSV export.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/session-analytics"
+  },
+  {
+    "slug": "discord-clip-notifier",
+    "id": "hydroclips-discord-clip-notifier",
+    "title": "Discord Clip Notifier",
+    "version": "2.0.0",
+    "category": "Utilities",
+    "description": "Sends metadata-only Discord webhook embeds for saved clips with strict URL validation, timeout protection, and redacted logs.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/discord-clip-notifier"
+  },
+  {
+    "slug": "auto-clip-organizer",
+    "id": "hydroclips-auto-clip-organizer",
+    "title": "Auto Clip Organizer",
+    "version": "2.0.0",
+    "category": "Utilities",
+    "description": "Indexes clips into plugin storage, opens a searchable catalog window with Play/Folder actions, and exports Markdown.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/auto-clip-organizer"
+  },
+  {
+    "slug": "obs-stream-markers",
+    "id": "hydroclips-obs-stream-markers",
+    "title": "OBS & Stream Markers",
+    "version": "2.0.0",
+    "category": "Utilities",
+    "description": "Drops live timestamp markers via hotkey, tray, or button with toast overlay, YouTube Chapters, and DaVinci/Premiere CSV export.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/obs-stream-markers"
+  },
+  {
+    "slug": "live-rec-hud-overlay",
+    "id": "hydroclips-live-rec-hud",
+    "title": "Live REC HUD Overlay",
+    "version": "1.0.0",
+    "category": "Custom Overlay",
+    "description": "Click-through always-on-top recording indicator, live timer, and replay-saved flash badge.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/live-rec-hud-overlay"
+  },
+  {
+    "slug": "crosshair-overlay",
+    "id": "hydroclips-crosshair-overlay",
+    "title": "Crosshair Overlay",
+    "version": "1.0.0",
+    "category": "Custom Overlay",
+    "description": "Anti-cheat-safe click-through SVG crosshair overlay with cross, dot, circle, and T-shape presets.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/crosshair-overlay"
+  },
+  {
+    "slug": "session-clock-hud",
+    "id": "hydroclips-session-clock-hud",
+    "title": "Session Clock HUD",
+    "version": "1.0.0",
+    "category": "HUD & Stats",
+    "description": "Click-through always-on-top local clock, session stopwatch, and saved clip counter overlay.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/session-clock-hud"
+  },
+  {
+    "slug": "twitch-chat-dock",
+    "id": "hydroclips-twitch-chat-dock",
+    "title": "Twitch & Kick Chat Dock",
+    "version": "1.0.0",
+    "category": "Custom Overlay",
+    "description": "Opens a translucent always-on-top floating window for Twitch, Kick, or custom HTTPS live stream chat.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/twitch-chat-dock"
+  },
+  {
+    "slug": "custom-theme-studio",
+    "id": "hydroclips-custom-theme-studio",
+    "title": "Custom Theme Studio",
+    "version": "1.0.0",
+    "category": "Other",
+    "description": "Curated HydroClips accent color and compact CSS theme switcher with persistent preferences.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/custom-theme-studio"
+  },
+  {
+    "slug": "clip-quick-launcher",
+    "id": "hydroclips-clip-quick-launcher",
+    "title": "Clip Quick Launcher",
+    "version": "1.0.0",
+    "category": "Utilities",
+    "description": "Floating searchable clip launcher window with instant Play and Show in Folder actions via hotkey or tray.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/clip-quick-launcher"
+  },
+  {
+    "slug": "multi-track-audio-inspector",
+    "id": "hydroclips-audio-inspector",
+    "title": "Multi-Track Audio Inspector",
+    "version": "1.0.0",
+    "category": "Sound & Mic",
+    "description": "Audits saved clips for missing microphone or system audio tracks using HydroClips audioTracks and edit metadata.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/multi-track-audio-inspector"
+  },
+  {
+    "slug": "clip-goal-streak-tracker",
+    "id": "hydroclips-clip-goal-streak",
+    "title": "Clip Goal & Streak Tracker",
+    "version": "1.0.0",
+    "category": "HUD & Stats",
+    "description": "Tracks daily clip targets and consecutive day streaks with an optional click-through mini progress overlay.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/clip-goal-streak-tracker"
+  },
+  {
+    "slug": "break-hydration-reminder",
+    "id": "hydroclips-break-reminder",
+    "title": "Break & Hydration Reminder",
+    "version": "1.0.0",
+    "category": "HUD & Stats",
+    "description": "Configurable gaming break and hydration timer with auto-closing click-through overlay banner and tray/hotkey controls.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/break-hydration-reminder"
+  },
+  {
+    "slug": "quick-scratchpad-window",
+    "id": "hydroclips-quick-scratchpad",
+    "title": "Quick Scratchpad Window",
+    "version": "1.0.0",
+    "category": "Utilities",
+    "description": "Always-on-top floating game notes and callout scratchpad with instant auto-save to plugin storage.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/quick-scratchpad-window"
+  },
+  {
+    "slug": "ai-clip-title-generator",
+    "id": "hydroclips-ai-clip-titles",
+    "title": "AI Clip Title Generator",
+    "version": "1.0.0",
+    "category": "AI Commentary",
+    "description": "Generates YouTube Shorts, TikTok, and Discord titles and hashtags via your OpenAI-compatible HTTPS API or offline templates.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/ai-clip-title-generator"
+  },
+  {
+    "slug": "webhook-multi-router",
+    "id": "hydroclips-webhook-multi-router",
+    "title": "Webhook Multi-Router",
+    "version": "1.0.0",
+    "category": "Other",
+    "description": "Routes clip metadata to up to 3 independent HTTPS endpoints in JSON, Slack, or ntfy format with URL redaction and timeout guards.",
+    "githubUrl": "https://github.com/HydroClips/hydroclips-community-plugins/tree/main/plugins/webhook-multi-router"
+  }
+]

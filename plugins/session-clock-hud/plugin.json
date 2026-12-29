@@ -1,0 +1,28 @@
+{
+  "id": "hydroclips-session-clock-hud",
+  "name": "Session Clock HUD",
+  "version": "1.0.0",
+  "description": "Click-through always-on-top local clock, session stopwatch, and saved clip counter overlay.",
+  "author": "HydroClips Community",
+  "icon": "radio",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "x": 24,
+    "y": 24,
+    "opacity": 0.85,
+    "use24Hour": true,
+    "showClipCount": true,
+    "enabledOnStart": false,
+    "shortcut": "Ctrl+Alt+T"
+  },
+  "configSchema": {
+    "x": { "label": "Overlay X position (px)", "type": "number", "default": 24 },
+    "y": { "label": "Overlay Y position (px)", "type": "number", "default": 24 },
+    "opacity": { "label": "Opacity (0.2 - 1.0)", "type": "number", "default": 0.85 },
+    "use24Hour": { "label": "Use 24-hour clock format", "type": "boolean", "default": true },
+    "showClipCount": { "label": "Show session clip counter", "type": "boolean", "default": true },
+    "enabledOnStart": { "label": "Show overlay on startup", "type": "boolean", "default": false },
+    "shortcut": { "label": "Toggle hotkey", "type": "string", "default": "Ctrl+Alt+T" }
+  }
+}

@@ -1,14 +1,15 @@
 {
   "id": "hydroclips-session-analytics",
   "name": "Session Analytics",
-  "version": "1.0.0",
-  "description": "Tracks saved clips, screenshots, total duration, disk usage, and exports RFC-4180 CSV summaries.",
+  "version": "2.0.0",
+  "description": "Tracks saved clips, instant replays, edits, screenshots, total duration, disk usage, and exports RFC-4180 CSV summaries.",
   "author": "HydroClips Community",
   "icon": "sliders",
   "main": "index.js",
   "enabled": true,
   "config": {
     "includeScreenshots": true,
+    "includeEdited": true,
     "storageWarningMB": 500,
     "showStorageWarning": true,
     "recentLimit": 10
@@ -16,6 +17,11 @@
   "configSchema": {
     "includeScreenshots": {
       "label": "Include screenshots in stats",
+      "type": "boolean",
+      "default": true
+    },
+    "includeEdited": {
+      "label": "Include edited clip exports",
       "type": "boolean",
       "default": true
     },

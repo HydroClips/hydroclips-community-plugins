@@ -1,23 +1,17 @@
 # Auto Clip Organizer
 
-Safely catalogs your HydroClips Native 2.0.5+ clips without moving or modifying any MP4 files.
+Safely catalogs your HydroClips Native v2.1.5 clips in `context.storage` without moving or modifying any MP4 files.
 
 ## Features
 
-- Append-only metadata catalog (`catalog.jsonl`)
-- Automatic monthly (`YYYY-MM.md`) or daily (`YYYY-MM-DD.md`) Markdown catalogs inside `catalog/`
-- One-click searchable static HTML export (`clip-index.html`) with strict HTML escaping
-- Configurable default tag and screenshot inclusion
+- Seeds from `context.clips.list(100)` and auto-indexes new clips/screenshots
+- Searchable floating **Catalog Window** with **Play** (`clips.open`) and **Folder** (`clips.showInFolder`) buttons
+- One-click copyable **Markdown Catalog** grouped by month or day
+- Zero `fs` usage — fully v2.1.5 Web Worker compatible
 
 ## Installation
 
 Copy this folder into `%APPDATA%\Hydro Clips\plugins\auto-clip-organizer` and reload plugins.
-
-## Runtime Files
-
-- `catalog.jsonl` — append-only clip index
-- `catalog/*.md` — generated Markdown tables
-- `clip-index.html` — searchable static clip browser (generated on demand)
 
 ## License
 

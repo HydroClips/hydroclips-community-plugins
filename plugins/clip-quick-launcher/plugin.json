@@ -1,0 +1,20 @@
+{
+  "id": "hydroclips-clip-quick-launcher",
+  "name": "Clip Quick Launcher",
+  "version": "1.0.0",
+  "description": "Floating searchable clip launcher window with instant Play and Show in Folder actions via hotkey or tray.",
+  "author": "HydroClips Community",
+  "icon": "play",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "limit": 40,
+    "alwaysOnTop": true,
+    "shortcut": "Ctrl+Alt+L"
+  },
+  "configSchema": {
+    "limit": { "label": "Maximum clips shown", "type": "number", "default": 40 },
+    "alwaysOnTop": { "label": "Keep launcher window on top", "type": "boolean", "default": true },
+    "shortcut": { "label": "Open launcher hotkey", "type": "string", "default": "Ctrl+Alt+L" }
+  }
+}

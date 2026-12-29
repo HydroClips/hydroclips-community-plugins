@@ -1,8 +1,8 @@
 {
   "id": "hydroclips-discord-clip-notifier",
   "name": "Discord Clip Notifier",
-  "version": "1.0.0",
-  "description": "Sends clean metadata-only Discord webhook embeds for saved clips with strict URL validation and timeout protection.",
+  "version": "2.0.0",
+  "description": "Sends metadata-only Discord webhook embeds for saved clips with strict URL validation, timeout protection, and redacted storage logs.",
   "author": "HydroClips Community",
   "icon": "cloud",
   "main": "index.js",
@@ -11,6 +11,7 @@
     "webhookUrl": "",
     "autoSend": false,
     "includeScreenshots": false,
+    "includeEdited": true,
     "minDurationSeconds": 0,
     "botUsername": "HydroClips"
   },
@@ -30,6 +31,11 @@
       "label": "Also send screenshots",
       "type": "boolean",
       "default": false
+    },
+    "includeEdited": {
+      "label": "Also send edited video exports",
+      "type": "boolean",
+      "default": true
     },
     "minDurationSeconds": {
       "label": "Minimum clip duration (seconds)",

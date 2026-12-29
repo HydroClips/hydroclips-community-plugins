@@ -1,0 +1,38 @@
+{
+  "id": "hydroclips-audio-inspector",
+  "name": "Multi-Track Audio Inspector",
+  "version": "1.0.0",
+  "description": "Audits saved clips for missing microphone or system audio tracks using HydroClips audioTracks and edit metadata.",
+  "author": "HydroClips Community",
+  "icon": "sliders",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "requireMicrophone": true,
+    "requireSystemAudio": true,
+    "warnOnZeroGain": true,
+    "showAlertNotifications": true
+  },
+  "configSchema": {
+    "requireMicrophone": {
+      "label": "Warn when microphone track is missing",
+      "type": "boolean",
+      "default": true
+    },
+    "requireSystemAudio": {
+      "label": "Warn when system audio track is missing",
+      "type": "boolean",
+      "default": true
+    },
+    "warnOnZeroGain": {
+      "label": "Warn when edited clips mute a required track",
+      "type": "boolean",
+      "default": true
+    },
+    "showAlertNotifications": {
+      "label": "Show toast notification on audio issues",
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

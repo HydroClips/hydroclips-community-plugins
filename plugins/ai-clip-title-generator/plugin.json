@@ -1,0 +1,47 @@
+{
+  "id": "hydroclips-ai-clip-titles",
+  "name": "AI Clip Title Generator",
+  "version": "1.0.0",
+  "description": "Generates YouTube Shorts, TikTok, and Discord titles and hashtags via your OpenAI-compatible HTTPS API or offline templates.",
+  "author": "HydroClips Community",
+  "icon": "bot",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "apiUrl": "",
+    "apiKey": "",
+    "model": "gpt-4o-mini",
+    "tone": "hype",
+    "autoGenerate": false
+  },
+  "configSchema": {
+    "apiUrl": {
+      "label": "OpenAI-compatible HTTPS endpoint",
+      "type": "password",
+      "default": "",
+      "description": "Optional. Example: https://api.openai.com/v1/chat/completions"
+    },
+    "apiKey": {
+      "label": "API Key",
+      "type": "password",
+      "default": "",
+      "description": "Stored in plain text inside plugin.json. Never share a configured plugin.json."
+    },
+    "model": {
+      "label": "Model name",
+      "type": "string",
+      "default": "gpt-4o-mini"
+    },
+    "tone": {
+      "label": "Title tone",
+      "type": "select",
+      "options": ["hype", "chill", "funny", "competitive"],
+      "default": "hype"
+    },
+    "autoGenerate": {
+      "label": "Auto-generate on clip save (uses API credits)",
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "hydroclips-custom-theme-studio",
+  "name": "Custom Theme Studio",
+  "version": "1.0.0",
+  "description": "Curated HydroClips accent color and compact CSS theme switcher with persistent preferences.",
+  "author": "HydroClips Community",
+  "icon": "sparkles",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "preset": "cyber-cyan",
+    "compactCards": false
+  },
+  "configSchema": {
+    "preset": {
+      "label": "Theme preset",
+      "type": "select",
+      "options": ["default", "cyber-cyan", "sunset-coral", "emerald-matrix", "midnight-violet", "monochrome-pro"],
+      "default": "cyber-cyan"
+    },
+    "compactCards": {
+      "label": "Use compact card spacing",
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

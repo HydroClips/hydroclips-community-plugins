@@ -1,8 +1,8 @@
 {
   "name": "hydroclips-community-plugins",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Curated, MIT-licensed community plugins for HydroClips Native 2.0.5+.",
+  "description": "16 curated, MIT-licensed community plugins for HydroClips Native v2.1.5 (overlays, HUDs, themes, AI, audio, webhooks & utilities).",
   "license": "MIT",
   "engines": {
     "node": ">=18.0.0"
@@ -14,10 +14,13 @@
   "keywords": [
     "hydroclips",
     "hydroclips-plugins",
+    "hydroclips-v2.1.5",
     "open-source",
+    "overlays",
     "obs",
     "discord",
     "analytics",
+    "ai",
     "clips"
   ]
 }

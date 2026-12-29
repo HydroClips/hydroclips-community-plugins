@@ -1,0 +1,32 @@
+{
+  "id": "hydroclips-webhook-multi-router",
+  "name": "Webhook Multi-Router",
+  "version": "1.0.0",
+  "description": "Routes clip metadata to up to 3 independent HTTPS endpoints in JSON, Slack, or ntfy format with URL redaction and timeout guards.",
+  "author": "HydroClips Community",
+  "icon": "cloud",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "autoSend": false,
+    "format": "json",
+    "routeEditedClips": true,
+    "endpoint1Name": "Primary",
+    "endpoint1Url": "",
+    "endpoint2Name": "Backup",
+    "endpoint2Url": "",
+    "endpoint3Name": "Mobile",
+    "endpoint3Url": ""
+  },
+  "configSchema": {
+    "autoSend": { "label": "Auto-route metadata on clip save", "type": "boolean", "default": false },
+    "format": { "label": "Payload format", "type": "select", "options": ["json", "slack", "ntfy"], "default": "json" },
+    "routeEditedClips": { "label": "Include edited video exports", "type": "boolean", "default": true },
+    "endpoint1Name": { "label": "Route 1 label", "type": "string", "default": "Primary" },
+    "endpoint1Url": { "label": "Route 1 HTTPS URL", "type": "password", "default": "" },
+    "endpoint2Name": { "label": "Route 2 label", "type": "string", "default": "Backup" },
+    "endpoint2Url": { "label": "Route 2 HTTPS URL", "type": "password", "default": "" },
+    "endpoint3Name": { "label": "Route 3 label", "type": "string", "default": "Mobile" },
+    "endpoint3Url": { "label": "Route 3 HTTPS URL", "type": "password", "default": "" }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "hydroclips-twitch-chat-dock",
+  "name": "Twitch & Kick Chat Dock",
+  "version": "1.0.0",
+  "description": "Opens a translucent always-on-top floating window for Twitch, Kick, or custom HTTPS live stream chat.",
+  "author": "HydroClips Community",
+  "icon": "message-square",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "platform": "twitch",
+    "channelName": "",
+    "customChatUrl": "",
+    "width": 380,
+    "height": 620,
+    "opacity": 0.92,
+    "alwaysOnTop": true,
+    "shortcut": "Ctrl+Alt+C"
+  },
+  "configSchema": {
+    "platform": {
+      "label": "Streaming platform",
+      "type": "select",
+      "options": ["twitch", "kick", "custom"],
+      "default": "twitch"
+    },
+    "channelName": {
+      "label": "Channel username (Twitch/Kick)",
+      "type": "string",
+      "default": ""
+    },
+    "customChatUrl": {
+      "label": "Custom HTTPS chat URL (when platform = custom)",
+      "type": "string",
+      "default": ""
+    },
+    "width": { "label": "Window width (px)", "type": "number", "default": 380 },
+    "height": { "label": "Window height (px)", "type": "number", "default": 620 },
+    "opacity": { "label": "Window opacity (0.3 - 1.0)", "type": "number", "default": 0.92 },
+    "alwaysOnTop": { "label": "Always on top", "type": "boolean", "default": true },
+    "shortcut": { "label": "Toggle chat hotkey", "type": "string", "default": "Ctrl+Alt+C" }
+  }
+}

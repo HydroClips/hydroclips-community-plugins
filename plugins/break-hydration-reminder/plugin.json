@@ -1,0 +1,26 @@
+{
+  "id": "hydroclips-break-reminder",
+  "name": "Break & Hydration Reminder",
+  "version": "1.0.0",
+  "description": "Configurable gaming break and hydration timer with auto-closing click-through overlay banner and tray/hotkey controls.",
+  "author": "HydroClips Community",
+  "icon": "refresh",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "intervalMinutes": 45,
+    "bannerSeconds": 8,
+    "showOverlayBanner": true,
+    "autoStart": false,
+    "customMessage": "Time to stretch and drink water!",
+    "shortcut": "Ctrl+Alt+B"
+  },
+  "configSchema": {
+    "intervalMinutes": { "label": "Reminder interval (minutes)", "type": "number", "default": 45 },
+    "bannerSeconds": { "label": "Overlay banner duration (seconds)", "type": "number", "default": 8 },
+    "showOverlayBanner": { "label": "Show click-through overlay banner", "type": "boolean", "default": true },
+    "autoStart": { "label": "Start timer automatically on launch", "type": "boolean", "default": false },
+    "customMessage": { "label": "Reminder message", "type": "string", "default": "Time to stretch and drink water!" },
+    "shortcut": { "label": "Toggle timer hotkey", "type": "string", "default": "Ctrl+Alt+B" }
+  }
+}

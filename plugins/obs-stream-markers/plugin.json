@@ -1,8 +1,8 @@
 {
   "id": "hydroclips-obs-stream-markers",
   "name": "OBS & Stream Markers",
-  "version": "1.0.0",
-  "description": "Drops live timestamp markers during recording/streams and exports YouTube Chapters and DaVinci Resolve / Premiere Pro CSV markers.",
+  "version": "2.0.0",
+  "description": "Drops live timestamp markers via hotkey, tray, or button with overlay toast feedback, YouTube Chapters, and DaVinci/Premiere CSV export.",
   "author": "HydroClips Community",
   "icon": "radio",
   "main": "index.js",
@@ -11,7 +11,8 @@
     "autoMarkClips": true,
     "autoMarkScreenshots": true,
     "defaultMarkerLabel": "Highlight",
-    "fps": 60
+    "fps": 60,
+    "shortcut": "Ctrl+Alt+M"
   },
   "configSchema": {
     "autoMarkClips": {
@@ -33,6 +34,11 @@
       "label": "Timeline frame rate (FPS) for CSV timecodes",
       "type": "number",
       "default": 60
+    },
+    "shortcut": {
+      "label": "Global hotkey to drop a marker",
+      "type": "string",
+      "default": "Ctrl+Alt+M"
     }
   }
 }

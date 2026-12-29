@@ -1,19 +1,12 @@
-const CATALOG_JSONL = path.join(__dirname, 'catalog.jsonl');
-const CATALOG_DIR = path.join(__dirname, 'catalog');
-const INDEX_HTML = path.join(__dirname, 'clip-index.html');
+const CATALOG_KEY = 'catalog';
+const LIMIT = 500;
 const TAB_ID = 'organizer';
-
-let lastGeneratedFiles = [];
+const CATALOG_WINDOW_ID = 'organizer-catalog';
+const MD_WINDOW_ID = 'organizer-markdown';
 
 function escapeHTML(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
-    return {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[ch];
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
   });
 }
 
@@ -28,7 +21,6 @@ function readSettings(context) {
     : 'untagged';
   return {
     includeScreenshots: raw.includeScreenshots === true,
-    autoWriteMarkdown: raw.autoWriteMarkdown === true,
     defaultTag,
     groupBy: raw.groupBy === 'day' ? 'day' : 'month'
   };
@@ -58,27 +50,31 @@ function getGroupKey(isoDate, groupBy) {
   return groupBy === 'day' ? y + '-' + m + '-' + d : y + '-' + m;
 }
 
-function loadEntries() {
-  let content = '';
+async function loadEntries(context) {
+  const entries = await context.storage.get(CATALOG_KEY, []);
+  return Array.isArray(entries) ? entries : [];
+}
+
+async function seedFromLibrary(context) {
+  const existing = await loadEntries(context);
+  if (existing.length > 0) return;
+  const settings = readSettings(context);
   try {
-    content = fs.readFileSync(CATALOG_JSONL, 'utf8');
-  } catch (error) {
-    if (error && error.code === 'ENOENT') return [];
-    throw error;
-  }
-  const entries = [];
-  const lines = content.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    try {
-      const parsed = JSON.parse(line);
-      if (parsed && typeof parsed === 'object') entries.push(parsed);
-    } catch (_) {
-      // Skip malformed entry.
-    }
-  }
-  return entries;
+    const clips = await context.clips.list(100);
+    if (!Array.isArray(clips) || clips.length === 0) return;
+    const seeded = clips.map(function (c) {
+      return {
+        id: String(c.id || ''),
+        name: String(c.name || 'Unnamed'),
+        type: String(c.type || 'manual'),
+        tag: settings.defaultTag,
+        duration: Number.isFinite(Number(c.duration)) ? Number(c.duration) : 0,
+        size: Number.isFinite(Number(c.size)) ? Number(c.size) : 0,
+        createdAt: String(c.createdAt || new Date().toISOString())
+      };
+    });
+    await context.storage.set(CATALOG_KEY, seeded.slice(-LIMIT));
+  } catch (_) {}
 }
 
 function groupEntries(entries, groupBy) {
@@ -92,104 +88,9 @@ function groupEntries(entries, groupBy) {
   return map;
 }
 
-async function writeMarkdownGroup(key, items) {
-  await fs.promises.mkdir(CATALOG_DIR, { recursive: true });
-  const filePath = path.join(CATALOG_DIR, key + '.md');
-  const lines = [
-    '# HydroClips Catalog — ' + key,
-    '',
-    'Total entries: ' + items.length,
-    '',
-    '| Date | Name | Type | Tag | Duration | Size |',
-    '| --- | --- | --- | --- | --- | --- |'
-  ];
-  for (let i = 0; i < items.length; i++) {
-    const e = items[i];
-    lines.push(
-      '| ' + escapeMarkdownCell(e.createdAt) +
-      ' | ' + escapeMarkdownCell(e.name) +
-      ' | ' + escapeMarkdownCell(e.type) +
-      ' | ' + escapeMarkdownCell(e.tag || 'untagged') +
-      ' | ' + escapeMarkdownCell(e.type === 'screenshot' ? '-' : formatDuration(e.duration)) +
-      ' | ' + escapeMarkdownCell(formatBytes(e.size)) + ' |'
-    );
-  }
-  await fs.promises.writeFile(filePath, lines.join('\n') + '\n', 'utf8');
-  return filePath;
-}
-
-async function rebuildAllMarkdown(context) {
+async function renderPanel(context) {
   const settings = readSettings(context);
-  const entries = loadEntries();
-  const grouped = groupEntries(entries, settings.groupBy);
-  const written = [];
-  for (const [key, items] of grouped.entries()) {
-    const out = await writeMarkdownGroup(key, items);
-    written.push(out);
-  }
-  lastGeneratedFiles = written.slice(-5);
-  context.showNotification('Auto Clip Organizer', 'Rebuilt ' + written.length + ' Markdown catalog file(s).', 'success');
-  context.log('Rebuilt ' + written.length + ' Markdown catalog files.', 'success');
-  return { files: written };
-}
-
-async function exportSearchableHtml(context) {
-  const entries = loadEntries();
-  let rows = '';
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const e = entries[i];
-    const searchBlob = escapeHTML((String(e.name || '') + ' ' + String(e.type || '') + ' ' + String(e.tag || '') + ' ' + String(e.createdAt || '')).toLowerCase());
-    rows +=
-      '<tr data-search="' + searchBlob + '">' +
-        '<td>' + escapeHTML(e.createdAt) + '</td>' +
-        '<td>' + escapeHTML(e.name) + '</td>' +
-        '<td>' + escapeHTML(e.type) + '</td>' +
-        '<td>' + escapeHTML(e.tag || 'untagged') + '</td>' +
-        '<td>' + escapeHTML(e.type === 'screenshot' ? '-' : formatDuration(e.duration)) + '</td>' +
-        '<td>' + escapeHTML(formatBytes(e.size)) + '</td>' +
-      '</tr>';
-  }
-
-  const doc =
-    '<!DOCTYPE html>\n' +
-    '<html lang="en">\n<head>\n<meta charset="utf-8" />\n' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1" />\n' +
-    '<title>HydroClips Clip Index</title>\n' +
-    '<style>' +
-      'body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:24px}' +
-      'h1{margin:0 0 12px;font-size:22px}' +
-      'input{width:100%;max-width:420px;padding:10px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;margin-bottom:16px}' +
-      'table{width:100%;border-collapse:collapse;background:#1e293b;border-radius:8px;overflow:hidden}' +
-      'th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #334155;font-size:14px}' +
-      'th{background:#0b1220;font-weight:600}' +
-    '</style>\n</head>\n<body>\n' +
-    '<h1>HydroClips Clip Index (' + entries.length + ')</h1>\n' +
-    '<input id="q" type="search" placeholder="Filter by name, type, tag, or date..." />\n' +
-    '<table><thead><tr><th>Date</th><th>Name</th><th>Type</th><th>Tag</th><th>Duration</th><th>Size</th></tr></thead><tbody id="rows">' +
-      rows +
-    '</tbody></table>\n' +
-    '<script>' +
-      'var input=document.getElementById("q");' +
-      'var body=document.getElementById("rows");' +
-      'input.addEventListener("input",function(){' +
-        'var q=input.value.trim().toLowerCase();' +
-        'var trs=body.getElementsByTagName("tr");' +
-        'for(var i=0;i<trs.length;i++){' +
-          'var hay=trs[i].getAttribute("data-search")||"";' +
-          'trs[i].style.display=(!q||hay.indexOf(q)!==-1)?"":"none";' +
-        '}' +
-      '});' +
-    '</script>\n</body>\n</html>\n';
-
-  await fs.promises.writeFile(INDEX_HTML, doc, 'utf8');
-  context.showNotification('Auto Clip Organizer', 'Exported searchable clip-index.html (' + entries.length + ' entries).', 'success');
-  context.log('Exported HTML index: ' + INDEX_HTML, 'success');
-  return { filePath: INDEX_HTML, count: entries.length };
-}
-
-function renderPanel(context) {
-  const settings = readSettings(context);
-  const entries = loadEntries();
+  const entries = await loadEntries(context);
   const grouped = groupEntries(entries, settings.groupBy);
   const keys = Array.from(grouped.keys()).sort().reverse();
 
@@ -199,20 +100,8 @@ function renderPanel(context) {
   } else {
     for (let i = 0; i < Math.min(keys.length, 12); i++) {
       const k = keys[i];
-      groupRows +=
-        '<tr><td>' + escapeHTML(k) + '</td><td>' + escapeHTML(String(grouped.get(k).length)) + '</td></tr>';
+      groupRows += '<tr><td>' + escapeHTML(k) + '</td><td>' + escapeHTML(String(grouped.get(k).length)) + '</td></tr>';
     }
-  }
-
-  let fileList = '';
-  if (lastGeneratedFiles.length > 0) {
-    fileList = '<ul class="hco-list">';
-    for (let i = 0; i < lastGeneratedFiles.length; i++) {
-      fileList += '<li>' + escapeHTML(path.basename(lastGeneratedFiles[i])) + '</li>';
-    }
-    fileList += '</ul>';
-  } else {
-    fileList = '<div class="hco-muted">No Markdown files written in this session yet.</div>';
   }
 
   const html =
@@ -222,8 +111,7 @@ function renderPanel(context) {
         '.hco-meta{font-size:12px;opacity:.85;margin-bottom:10px;line-height:1.5}' +
         '.hco-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}' +
         '.hco-tbl th,.hco-tbl td{text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)}' +
-        '.hco-list{margin:6px 0 0;padding-left:18px;font-size:12px}' +
-        '.hco-muted,.hco-empty{opacity:.65;font-size:12px}' +
+        '.hco-empty{opacity:.65;font-size:12px}' +
       '</style>' +
       '<div class="hco-meta">' +
         '<div><strong>Total indexed:</strong> ' + escapeHTML(String(entries.length)) + '</div>' +
@@ -232,12 +120,111 @@ function renderPanel(context) {
       '</div>' +
       '<h4 style="margin:8px 0 4px;font-size:13px;">Catalog Groups</h4>' +
       '<table class="hco-tbl"><thead><tr><th>Period</th><th>Entries</th></tr></thead><tbody>' + groupRows + '</tbody></table>' +
-      '<h4 style="margin:12px 0 4px;font-size:13px;">Recent Markdown Outputs</h4>' +
-      fileList +
     '</div>';
 
-  context.ui.setTabContent(TAB_ID, html);
+  await context.ui.setTabContent(TAB_ID, html);
   return { total: entries.length, groups: keys.length };
+}
+
+async function openCatalogWindow(context) {
+  const entries = await loadEntries(context);
+  let rows = '';
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    const searchBlob = escapeHTML((String(e.name || '') + ' ' + String(e.type || '') + ' ' + String(e.tag || '') + ' ' + String(e.createdAt || '')).toLowerCase());
+    const safeId = escapeHTML(e.id || '');
+    rows +=
+      '<tr data-search="' + searchBlob + '">' +
+        '<td>' + escapeHTML(String(e.createdAt || '').slice(0, 10)) + '</td>' +
+        '<td>' + escapeHTML(e.name) + '</td>' +
+        '<td>' + escapeHTML(e.type) + '</td>' +
+        '<td>' + escapeHTML(e.tag || 'untagged') + '</td>' +
+        '<td>' + escapeHTML(e.type === 'screenshot' ? '-' : formatDuration(e.duration)) + '</td>' +
+        '<td>' +
+          '<button data-act="open" data-id="' + safeId + '">Play</button> ' +
+          '<button data-act="reveal" data-id="' + safeId + '">Folder</button>' +
+        '</td>' +
+      '</tr>';
+  }
+
+  const doc =
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Clip Organizer Catalog</title>' +
+    '<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:16px}' +
+    'input{width:100%;max-width:420px;padding:8px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#f8fafc;margin-bottom:12px;box-sizing:border-box}' +
+    'table{width:100%;border-collapse:collapse;background:#1e293b;border-radius:8px;overflow:hidden;font-size:13px}' +
+    'th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #334155}' +
+    'button{padding:4px 8px;border:1px solid #475569;border-radius:5px;background:#0f172a;color:#e2e8f0;cursor:pointer;font-size:12px}' +
+    'button:hover{background:#334155}</style></head><body>' +
+    '<h3 style="margin:0 0 10px">HydroClips Catalog (' + entries.length + ')</h3>' +
+    '<input id="q" type="search" placeholder="Search name, type, tag, or date..." />' +
+    '<table><thead><tr><th>Date</th><th>Name</th><th>Type</th><th>Tag</th><th>Duration</th><th>Actions</th></tr></thead><tbody id="rows">' + rows + '</tbody></table>' +
+    '<script>' +
+      'var q=document.getElementById("q"),body=document.getElementById("rows");' +
+      'q.addEventListener("input",function(){var term=q.value.trim().toLowerCase(),trs=body.getElementsByTagName("tr");' +
+      'for(var i=0;i<trs.length;i++){var hay=trs[i].getAttribute("data-search")||"";trs[i].style.display=(!term||hay.indexOf(term)!==-1)?"":"none";}});' +
+      'body.addEventListener("click",function(ev){var btn=ev.target;if(!btn||!btn.getAttribute)return;var act=btn.getAttribute("data-act"),id=btn.getAttribute("data-id");' +
+      'if(act&&id&&window.hydro){window.hydro.postMessage({type:act,id:id});}});' +
+    '</script></body></html>';
+
+  await context.windows.open(CATALOG_WINDOW_ID, {
+    title: 'Auto Clip Organizer — Catalog',
+    html: doc,
+    width: 820,
+    height: 520,
+    resizable: true
+  });
+  return { count: entries.length };
+}
+
+async function exportMarkdownWindow(context) {
+  const settings = readSettings(context);
+  const entries = await loadEntries(context);
+  const grouped = groupEntries(entries, settings.groupBy);
+  const keys = Array.from(grouped.keys()).sort().reverse();
+
+  const sections = [];
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    const items = grouped.get(key);
+    const lines = [
+      '## ' + key + ' (' + items.length + ')',
+      '',
+      '| Date | Name | Type | Tag | Duration | Size |',
+      '| --- | --- | --- | --- | --- | --- |'
+    ];
+    for (let j = 0; j < items.length; j++) {
+      const e = items[j];
+      lines.push(
+        '| ' + escapeMarkdownCell(e.createdAt) +
+        ' | ' + escapeMarkdownCell(e.name) +
+        ' | ' + escapeMarkdownCell(e.type) +
+        ' | ' + escapeMarkdownCell(e.tag || 'untagged') +
+        ' | ' + escapeMarkdownCell(e.type === 'screenshot' ? '-' : formatDuration(e.duration)) +
+        ' | ' + escapeMarkdownCell(formatBytes(e.size)) + ' |'
+      );
+    }
+    sections.push(lines.join('\n'));
+  }
+
+  const md = '# HydroClips Clip Catalog\n\n' + (sections.length ? sections.join('\n\n') : '_No clips indexed yet._') + '\n';
+  const html =
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Markdown Catalog</title>' +
+    '<style>body{margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif}' +
+    'textarea{width:100%;height:320px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:10px;font-family:monospace;font-size:12px;box-sizing:border-box}' +
+    'button{margin-top:10px;padding:8px 14px;border:0;border-radius:6px;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;margin-right:8px}</style>' +
+    '</head><body><h3 style="margin:0 0 10px">Markdown Catalog</h3>' +
+    '<textarea id="md" readonly>' + escapeHTML(md) + '</textarea>' +
+    '<div><button onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById(\'md\').value)">Copy Markdown</button>' +
+    '<button onclick="window.hydro&&window.hydro.close()">Close</button></div></body></html>';
+
+  await context.windows.open(MD_WINDOW_ID, {
+    title: 'Auto Clip Organizer — Markdown Export',
+    html,
+    width: 720,
+    height: 460,
+    resizable: true
+  });
+  return { groups: keys.length, markdown: md };
 }
 
 async function indexClip(clip, context, defaultType) {
@@ -246,45 +233,32 @@ async function indexClip(clip, context, defaultType) {
   const entry = {
     id: String(safeClip.id || ''),
     name: String(safeClip.name || 'Unnamed'),
-    filePath: String(safeClip.filePath || ''),
     type: String(safeClip.type || defaultType),
     tag: settings.defaultTag,
     duration: Number.isFinite(Number(safeClip.duration)) ? Number(safeClip.duration) : 0,
     size: Number.isFinite(Number(safeClip.size)) ? Number(safeClip.size) : 0,
     createdAt: String(safeClip.createdAt || new Date().toISOString())
   };
-  await fs.promises.appendFile(CATALOG_JSONL, JSON.stringify(entry) + '\n', 'utf8');
-
-  if (settings.autoWriteMarkdown) {
-    const key = getGroupKey(entry.createdAt, settings.groupBy);
-    const all = loadEntries();
-    const bucket = all.filter(function (item) {
-      return getGroupKey(item.createdAt, settings.groupBy) === key;
-    });
-    const outPath = await writeMarkdownGroup(key, bucket);
-    if (lastGeneratedFiles.indexOf(outPath) === -1) {
-      lastGeneratedFiles.push(outPath);
-      if (lastGeneratedFiles.length > 5) lastGeneratedFiles.shift();
-    }
-  }
-
-  renderPanel(context);
-  context.log('Indexed clip ' + entry.id + ' into catalog.jsonl', 'success');
+  const entries = await loadEntries(context);
+  entries.push(entry);
+  await context.storage.set(CATALOG_KEY, entries.slice(-LIMIT));
+  await renderPanel(context);
+  context.log('Indexed clip ' + entry.id, 'success');
 }
 
 module.exports = {
-  onInit(context) {
-    context.ui.registerTab({
+  async onInit(context) {
+    await context.ui.registerTab({
       id: TAB_ID,
       title: 'Clip Organizer',
       icon: 'terminal',
       actions: [
-        { id: 'refresh', label: 'Refresh', location: 'custom_tab', actionId: 'refresh', variant: 'default' },
-        { id: 'rebuild-md', label: 'Rebuild Markdown', location: 'custom_tab', actionId: 'rebuild_markdown', variant: 'primary' },
-        { id: 'export-html', label: 'Export HTML Index', location: 'custom_tab', actionId: 'export_html', variant: 'accent' }
+        { id: 'open-catalog', label: 'Open Catalog Window', location: 'custom_tab', actionId: 'open_catalog_window', variant: 'primary' },
+        { id: 'export-md', label: 'Export Markdown', location: 'custom_tab', actionId: 'export_markdown', variant: 'accent' },
+        { id: 'refresh', label: 'Refresh', location: 'custom_tab', actionId: 'refresh', variant: 'default' }
       ]
     });
-    context.ui.registerButton({
+    await context.ui.registerButton({
       id: 'open-organizer',
       label: 'Clip Organizer',
       icon: 'terminal',
@@ -292,33 +266,30 @@ module.exports = {
       actionId: 'refresh',
       openTabId: TAB_ID
     });
-    try {
-      renderPanel(context);
-    } catch (error) {
-      context.log('Failed to render organizer panel: ' + error.message, 'error');
-    }
+    await seedFromLibrary(context);
+    await renderPanel(context);
   },
-  onClipSaved(clip, context) {
-    return indexClip(clip, context, 'manual');
+  async onClipSaved(clip, context) {
+    await indexClip(clip, context, 'manual');
   },
-  onScreenshot(clip, context) {
+  async onScreenshot(clip, context) {
     if (!readSettings(context).includeScreenshots) return;
-    return indexClip(clip, context, 'screenshot');
+    await indexClip(clip, context, 'screenshot');
+  },
+  async onWindowMessage(windowId, data, context) {
+    if (windowId !== CATALOG_WINDOW_ID || !data || typeof data !== 'object') return;
+    const id = String(data.id || '');
+    if (!id) return;
+    if (data.type === 'open') {
+      await context.clips.open(id);
+    } else if (data.type === 'reveal') {
+      await context.clips.showInFolder(id);
+    }
   },
   async onAction(actionId, context) {
-    if (actionId === 'refresh') {
-      return renderPanel(context);
-    }
-    if (actionId === 'rebuild_markdown') {
-      const res = await rebuildAllMarkdown(context);
-      renderPanel(context);
-      return res;
-    }
-    if (actionId === 'export_html') {
-      const res = await exportSearchableHtml(context);
-      renderPanel(context);
-      return res;
-    }
+    if (actionId === 'refresh') return renderPanel(context);
+    if (actionId === 'open_catalog_window') return openCatalogWindow(context);
+    if (actionId === 'export_markdown') return exportMarkdownWindow(context);
     throw new Error('Unknown action: ' + actionId);
   }
 };

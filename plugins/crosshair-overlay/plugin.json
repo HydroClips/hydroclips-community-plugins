@@ -1,0 +1,75 @@
+{
+  "id": "hydroclips-crosshair-overlay",
+  "name": "Crosshair Overlay",
+  "version": "1.0.0",
+  "description": "Anti-cheat-safe click-through SVG crosshair overlay with cross, dot, circle, and T-shape presets.",
+  "author": "HydroClips Community",
+  "icon": "zap",
+  "main": "index.js",
+  "enabled": true,
+  "config": {
+    "style": "cross",
+    "color": "#00ffcc",
+    "size": 24,
+    "thickness": 2,
+    "gap": 4,
+    "opacity": 0.9,
+    "centerX": 960,
+    "centerY": 540,
+    "enabledOnStart": false,
+    "shortcut": "Ctrl+Alt+X"
+  },
+  "configSchema": {
+    "style": {
+      "label": "Crosshair style",
+      "type": "select",
+      "options": ["cross", "dot", "circle", "t-shape"],
+      "default": "cross"
+    },
+    "color": {
+      "label": "Color (hex, e.g. #00ffcc)",
+      "type": "string",
+      "default": "#00ffcc"
+    },
+    "size": {
+      "label": "Size (px)",
+      "type": "number",
+      "default": 24
+    },
+    "thickness": {
+      "label": "Line thickness (px)",
+      "type": "number",
+      "default": 2
+    },
+    "gap": {
+      "label": "Center gap (px)",
+      "type": "number",
+      "default": 4
+    },
+    "opacity": {
+      "label": "Opacity (0.1 - 1.0)",
+      "type": "number",
+      "default": 0.9
+    },
+    "centerX": {
+      "label": "Screen center X (px)",
+      "type": "number",
+      "default": 960
+    },
+    "centerY": {
+      "label": "Screen center Y (px)",
+      "type": "number",
+      "default": 540
+    },
+    "enabledOnStart": {
+      "label": "Show crosshair automatically on startup",
+      "type": "boolean",
+      "default": false
+    },
+    "shortcut": {
+      "label": "Toggle hotkey",
+      "type": "string",
+      "default": "Ctrl+Alt+X"
+    }
+  }
+}
