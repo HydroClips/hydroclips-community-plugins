@@ -9,6 +9,20 @@ Built against the official [HydroClips Plugin API](https://hydroclips.com/docs):
 - XSS-safe `escapeHTML` on all dynamic content and strict URL/secret redaction
 - Empty defaults for all `password` fields; automatic outbound requests disabled by default
 
+## Visual Previews
+
+Rendered directly from the real HTML/SVG outputs of all 16 plugins inside the v2.1.5 Web Worker sandbox:
+
+| Overlays & Live Chat | Analytics, Goals & Audio |
+| --- | --- |
+| ![Overlays & Live Chat](assets/previews/preview_1_overlays.png) | ![Analytics, Goals & Audio](assets/previews/preview_2_stats_audio.png) |
+
+| Productivity & Floating Windows | AI, Themes & Webhooks |
+| --- | --- |
+| ![Productivity & Floating Windows](assets/previews/preview_3_utilities.png) | ![AI, Themes & Webhooks](assets/previews/preview_4_ai_themes_webhooks.png) |
+
+Want to build your own plugin? Use the companion [`hydroclips-plugin-sdk`](https://github.com/HydroClips/hydroclips-plugin-sdk) (validator, Web Worker sandbox runner, scaffolder & TypeScript definitions). Looking to contribute? Check [`CONTRIBUTING.md`](CONTRIBUTING.md) and open [`good first issue`](https://github.com/HydroClips/hydroclips-community-plugins/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) tickets.
+
 ## Included Plugins (16)
 
 ### Custom Overlay
